@@ -1,103 +1,198 @@
-# hid_hvgamenote
-Fixes Havit Mouse side buttons.
+# Superframe Flick Pro – Side Button Fix (Linux)
 
-This was build and tested on Arch Linux in kernel version: `**6.8.9-arch1-1**`
+Kernel module fix for **Superframe Flick Pro** mouse side buttons not working correctly on Linux.
 
-DKMS install was not needed, and was not tested!
+This module patches the HID behavior so the side buttons are properly recognized.
 
-## Prerequisites (on Ubuntu, Debian)
-    $ sudo apt install build-essential linux-headers-generic dkms
-## Prerequisites (Arch Linux, Arch based distro)
-    $ pacman -S linux-lts-headers dkms
-    $ pacman -S linux-headers dksm
-    
-(If you use a non-generic kernel, you should install the headers for that. DKMS is optional.)
-## Building
-    $ make
-## Installing
-    $ sudo make install
-## DKMS
-    $ sudo dkms add .
-    $ sudo dkms install hid_hvgamenote/1.0
-## Uninstalling
-    $ make uninstall
-## Uninstalling DKMS
-    $ sudo dkms remove hid_hvgamenote/1.0 --all
+---
 
+# 📦 Supported Distros
 
+- Fedora
+- Arch Linux
 
-# If the driver does not load automatically try the steps bellow.
+---
 
-## Force driver load:
+# 🔧 Installation
 
-Write two conf files according to your driver name in the following places:
-- File:
-    ```
-    sudo vim /etc/modules-load.d/hid-hvgamenote.conf
-    ```
-    - Content:
-        ```
-        havit_driver
-        hid-hvgamenote
-        ```
--------------
-- File:
-    ```
-    sudo vim /etc/modprobe.d/hid-hvgamenote.conf
-    ```
-    - Content:
-        ```
-        install hid-hvgamenote /sbin/modprobe -i -f hid-hvgamenote
-        ```
+## 🟥 Fedora
 
+### 1️⃣ Install dependencies
 
-## Force device to attach to the module
-
-run `lsusb` to check the vendor id and device id
-Generally the output will be like:  
-`$ Bus 000 Device 000: ID vendorId:ProductId Name of the device` 
-Example:
-```
-Bus 003 Device 003: ID 248a:5b4a Maxxter Wireless Receiver
+```bash
+sudo dnf install gcc make kernel-devel kernel-headers
 ```
 
-With this information you will need to create a rule for udev:  
-`in our rule we have two product Ids because it changes when connecting using the wireless dongle and usb cable, the driver module also have the two ids.`
-- File:
-    ```
-    sudo vim /etc/udev/rules.d/10-havit_gaming.rules 
-    ```
-    - Content:
-        ```
-        SUBSYSTEM=="usb", ATTRS{idVendor}=="248a", ATTRS{idProduct}=="5b49" || ATTRS{idProduct}=="5b4a"), ACTION=="add", DRIVER=="hid_hvgamenote"
-        ```
+Make sure your kernel headers match your current kernel:
 
-After this you can reboot or run `$ sudo udevadm control --reload-rules` then unplug and plug your device again to see if it works.
+```bash
+uname -r
+```
 
+If needed:
 
-# To work in a new module driver:
+```bash
+sudo dnf install kernel-devel-$(uname -r) kernel-headers-$(uname -r)
+```
 
-First thing you will have to do is check if you really need a driver in some cases you can use [Input Remapper][https://aur.archlinux.org/packages/input-remapper-git] and just adjust your mouse buttons.
+---
 
-To check if your buttons are working or not use:
+### 2️⃣ Clone the repository
 
-**get device event**:  
-    `$ sudo libinput list-devices`
+```bash
+git clone https://github.com/eng-jomanoel/Superframeflick-sidebutton-fix.git
+cd Superframeflick-sidebutton-fix
+```
 
-**Test events of the device**:  
-    `$ sudo evtest --grab /dev/input/event5`  
-If you press your buttons and it does not show any event you will need to build a module by your own probably.
+---
 
-**Check device event hex code**:  
-To check device output and get the code mapping to put in your `module.c` file run:  
-    `$ sudo hid-recorder`  
-The output will be the codes you need to build your driver and if you start to click you will may see the events of your mouse in Hexadecimal or Binary.  
+### 3️⃣ Build the module
 
-You can check driver examples in the official kernel modules repo: https://github.com/torvalds/linux/blob/master/drivers/hid/hid-xiaomi.c
+```bash
+make
+```
 
-# Credits
+---
 
-This repo was inspired by one person who passed through this process before to solve his own mouse issue `matega`.  
-Follow the links to understand!  
-https://askubuntu.com/questions/1302323/back-forward-mouse-buttons-dont-show-up-in-evtest  
-https://github.com/matega/hid_mimouse  
+### 4️⃣ Install the module
+
+```bash
+sudo make install
+sudo depmod -a
+```
+
+---
+
+### 5️⃣ Load the module
+
+```bash
+sudo modprobe hid_superframe_flickpro
+```
+
+---
+
+### 6️⃣ Load automatically at boot (recommended)
+
+```bash
+echo hid_superframe_flickpro | sudo tee /etc/modules-load.d/superframe.conf
+```
+
+---
+
+## 🟦 Arch Linux
+
+### 1️⃣ Install dependencies
+
+```bash
+sudo pacman -S base-devel linux-headers
+```
+
+Make sure headers match your kernel:
+
+```bash
+uname -r
+```
+
+---
+
+### 2️⃣ Clone the repository
+
+```bash
+git clone https://github.com/eng-jomanoel/Superframeflick-sidebutton-fix.git
+cd Superframeflick-sidebutton-fix
+```
+
+---
+
+### 3️⃣ Build
+
+```bash
+make
+```
+
+---
+
+### 4️⃣ Install
+
+```bash
+sudo make install
+sudo depmod -a
+```
+
+---
+
+### 5️⃣ Load module
+
+```bash
+sudo modprobe hid_superframe_flickpro
+```
+
+---
+
+### 6️⃣ Enable on boot
+
+```bash
+echo hid_superframe_flickpro | sudo tee /etc/modules-load.d/superframe.conf
+```
+
+---
+
+# 🧪 Testing
+
+Install evtest:
+
+Fedora:
+```bash
+sudo dnf install evtest
+```
+
+Arch:
+```bash
+sudo pacman -S evtest
+```
+
+Run:
+
+```bash
+sudo evtest
+```
+
+Select your mouse and press the side buttons.  
+If events appear → fix is working.
+
+---
+
+# 🔄 After Kernel Updates
+
+If the module stops working after a kernel update:
+
+```bash
+cd Superframeflick-sidebutton-fix
+make
+sudo make install
+sudo depmod -a
+sudo modprobe hid_superframe_flickpro
+```
+
+---
+
+# ❌ Uninstall
+
+```bash
+sudo rm /lib/modules/$(uname -r)/kernel/drivers/hid/hid-superframe-flickpro.ko.zst
+sudo depmod -a
+```
+
+If you enabled auto-load:
+
+```bash
+sudo rm /etc/modules-load.d/superframe.conf
+```
+
+---
+
+# ⚠ Notes
+
+- This module is external and not officially supported by the Linux kernel.
+- You may need to rebuild it after kernel updates.
+- DKMS is not configured by default in this repository.
